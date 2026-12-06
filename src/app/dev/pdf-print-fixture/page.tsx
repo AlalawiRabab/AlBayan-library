@@ -9,6 +9,7 @@ import { useSearchParams } from 'next/navigation'
 import ImpactReportView from '@/components/analytics/ImpactReportView'
 import StudentPortfolioPrintReport from '@/components/analytics/StudentPortfolioPrintReport'
 import { analyzeImpact, createEmptyFilters, DEFAULT_IMPROVEMENT_THRESHOLDS } from '@/lib/analytics/improvementEngine'
+import { prepareAndPrint } from '@/lib/analytics/printExport'
 import type { ImpactDataset, ImpactStudent, ScoredAttempt, StudentImpactProfile } from '@/lib/analytics/types'
 
 function student(id: string, name: string): ImpactStudent {
@@ -144,37 +145,42 @@ function FixtureBody() {
     document.documentElement.setAttribute('data-pdf-fixture', '1')
   }, [])
 
+  const offscreen = searchParams.get('offscreen') === '1'
+
   return (
     <div className="bg-white p-4 text-ink" dir="rtl" id="pdf-print-fixture">
       <div className="no-print mb-4 flex flex-wrap gap-2">
-        <button type="button" className="rounded-xl border px-4 py-2 text-sm font-bold" onClick={() => window.print()}>
+        <button type="button" className="rounded-xl border px-4 py-2 text-sm font-bold" onClick={() => prepareAndPrint()}>
           طباعة / حفظ PDF
         </button>
         <a className="rounded-xl border px-4 py-2 text-sm font-bold" href="?mode=individual">فردي</a>
         <a className="rounded-xl border px-4 py-2 text-sm font-bold" href="?mode=group">جماعي</a>
         <a className="rounded-xl border px-4 py-2 text-sm font-bold" href="?mode=both">كلاهما</a>
+        <a className="rounded-xl border px-4 py-2 text-sm font-bold" href="?mode=group&offscreen=1">جماعي offscreen</a>
       </div>
 
-      {(mode === 'individual' || mode === 'both') ? (
-        <StudentPortfolioPrintReport
-          profile={fixture.profile}
-          peers={fixture.peers}
-          thresholds={DEFAULT_IMPROVEMENT_THRESHOLDS}
-          redactName
-        />
-      ) : null}
-
-      {(mode === 'group' || mode === 'both') ? (
-        <div className={mode === 'both' ? 'mt-10 break-before-page' : undefined}>
-          <ImpactReportView
-            analysis={fixture.analysis}
-            filters={fixture.filters}
-            dataset={fixture.dataset}
-            forPrint
-            scopeLabel="نطاق تجريبي للمراجعة (بيانات محجوبة)"
+      <div id="analytics-print-root" className={offscreen ? 'print-only-root print-only' : undefined}>
+        {(mode === 'individual' || mode === 'both') ? (
+          <StudentPortfolioPrintReport
+            profile={fixture.profile}
+            peers={fixture.peers}
+            thresholds={DEFAULT_IMPROVEMENT_THRESHOLDS}
+            redactName
           />
-        </div>
-      ) : null}
+        ) : null}
+
+        {(mode === 'group' || mode === 'both') ? (
+          <div className={mode === 'both' ? 'mt-10 break-before-page' : undefined}>
+            <ImpactReportView
+              analysis={fixture.analysis}
+              filters={fixture.filters}
+              dataset={fixture.dataset}
+              forPrint
+              scopeLabel="نطاق تجريبي للمراجعة (بيانات محجوبة)"
+            />
+          </div>
+        ) : null}
+      </div>
     </div>
   )
 }

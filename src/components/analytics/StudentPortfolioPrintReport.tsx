@@ -11,6 +11,7 @@ import {
 import { buildStudentPortfolioMetrics } from '@/lib/analytics/portfolio'
 import type { ImprovementThresholds, StudentImpactProfile } from '@/lib/analytics/types'
 import { DEFAULT_IMPROVEMENT_THRESHOLDS } from '@/lib/analytics/types'
+import PrintChartSurface, { PRINT_CHART_HEIGHT, PRINT_CHART_WIDTH } from '@/components/analytics/PrintChartSurface'
 import {
   Bar,
   BarChart,
@@ -22,7 +23,6 @@ import {
   PolarAngleAxis,
   RadialBar,
   RadialBarChart,
-  ResponsiveContainer,
   XAxis,
   YAxis
 } from 'recharts'
@@ -39,9 +39,7 @@ function PrintChartBox({ title, children }: { title: string; children: React.Rea
   return (
     <section className="print-avoid-break mb-5 rounded-xl border border-slate-200 p-3">
       <h3 className="mb-2 text-base font-bold text-ink">{title}</h3>
-      <div className="print-chart-box h-[260px] w-full" dir="ltr">
-        {children}
-      </div>
+      {children}
     </section>
   )
 }
@@ -129,8 +127,8 @@ export default function StudentPortfolioPrintReport({
 
       <PrintChartBox title="منحنى رحلة التطور القرائي">
         {journeyData.length === 0 ? <p className="py-16 text-center text-slate-500">لا توجد بيانات كافية</p> : (
-          <ResponsiveContainer width="100%" height={240}>
-            <LineChart data={journeyData}>
+          <PrintChartSurface>
+            <LineChart width={PRINT_CHART_WIDTH} height={PRINT_CHART_HEIGHT} data={journeyData}>
               <CartesianGrid strokeDasharray="3 3" />
               <XAxis dataKey="label" />
               <YAxis domain={[0, 100]} />
@@ -139,13 +137,13 @@ export default function StudentPortfolioPrintReport({
               <Line type="monotone" dataKey="comprehension" name="الفهم القرائي" stroke={ANALYTICS_COLORS.comprehension} strokeWidth={3} dot={false} isAnimationActive={false} />
               <Line type="monotone" dataKey="overall" name="الأداء العام" stroke={ANALYTICS_COLORS.overall} strokeWidth={3} dot={false} isAnimationActive={false} />
             </LineChart>
-          </ResponsiveContainer>
+          </PrintChartSurface>
         )}
       </PrintChartBox>
 
       <PrintChartBox title="المقارنة قبل وبعد">
-        <ResponsiveContainer width="100%" height={240}>
-          <BarChart data={beforeAfter}>
+        <PrintChartSurface>
+          <BarChart width={PRINT_CHART_WIDTH} height={PRINT_CHART_HEIGHT} data={beforeAfter}>
             <CartesianGrid strokeDasharray="3 3" />
             <XAxis dataKey="metric" />
             <YAxis domain={[0, 100]} />
@@ -153,17 +151,17 @@ export default function StudentPortfolioPrintReport({
             <Bar dataKey="before" name="قبل" fill={ANALYTICS_COLORS.muted} isAnimationActive={false} />
             <Bar dataKey="after" name="بعد" fill={ANALYTICS_COLORS.improvement} isAnimationActive={false} />
           </BarChart>
-        </ResponsiveContainer>
+        </PrintChartSurface>
         <div className="mt-2 grid grid-cols-3 gap-2 text-center text-xs">
           {beforeAfter.map((row) => (
-            <div key={row.metric} className="rounded border p-1">تحسن {row.metric}: <b>{formatPoints(row.delta)}</b></div>
+            <div key={row.metric} className="rounded border p-1">تحسن {row.metric}: <b className="print-metric-number">{formatPoints(row.delta)}</b></div>
           ))}
         </div>
       </PrintChartBox>
 
       <PrintChartBox title="مقارنة الطالبة بمتوسط الفصل والمستهدف">
-        <ResponsiveContainer width="100%" height={240}>
-          <BarChart data={comparisonData}>
+        <PrintChartSurface>
+          <BarChart width={PRINT_CHART_WIDTH} height={PRINT_CHART_HEIGHT} data={comparisonData}>
             <CartesianGrid strokeDasharray="3 3" />
             <XAxis dataKey="name" />
             <YAxis domain={[0, 100]} />
@@ -176,14 +174,14 @@ export default function StudentPortfolioPrintReport({
               ))}
             </Bar>
           </BarChart>
-        </ResponsiveContainer>
+        </PrintChartSurface>
         <p className="mt-1 text-xs text-slate-500">متوسط مجهّل لـ {metrics.classroomPeerCount} مشاركة مكافئة دون إظهار أسماء الطالبات الأخريات.</p>
       </PrintChartBox>
 
       <PrintChartBox title="تطور المشاركة">
         {metrics.participationByMonth.length === 0 ? <p className="py-16 text-center text-slate-500">لا توجد بيانات كافية</p> : (
-          <ResponsiveContainer width="100%" height={240}>
-            <BarChart data={metrics.participationByMonth}>
+          <PrintChartSurface>
+            <BarChart width={PRINT_CHART_WIDTH} height={PRINT_CHART_HEIGHT} data={metrics.participationByMonth}>
               <CartesianGrid strokeDasharray="3 3" />
               <XAxis dataKey="label" hide />
               <YAxis allowDecimals={false} />
@@ -191,25 +189,26 @@ export default function StudentPortfolioPrintReport({
               <Bar dataKey="attempts" name="المشاركات" fill={ANALYTICS_COLORS.voice} isAnimationActive={false} />
               <Bar dataKey="stories" name="القصص" fill={ANALYTICS_COLORS.comprehension} isAnimationActive={false} />
             </BarChart>
-          </ResponsiveContainer>
+          </PrintChartSurface>
         )}
       </PrintChartBox>
 
-      <PrintChartBox title="مؤشر الإتقان">
+      <section className="print-avoid-break mb-5 rounded-xl border border-slate-200 p-3">
+        <h3 className="mb-2 text-base font-bold text-ink">مؤشر الإتقان</h3>
         <div className="grid grid-cols-2 items-center gap-3">
-          <ResponsiveContainer width="100%" height={220}>
-            <RadialBarChart innerRadius="55%" outerRadius="95%" data={masteryData} startAngle={90} endAngle={-270}>
+          <PrintChartSurface width={320} height={220}>
+            <RadialBarChart width={320} height={220} innerRadius="55%" outerRadius="95%" data={masteryData} startAngle={90} endAngle={-270}>
               <PolarAngleAxis type="number" domain={[0, 100]} tick={false} />
               <RadialBar background dataKey="value" cornerRadius={8} isAnimationActive={false} />
             </RadialBarChart>
-          </ResponsiveContainer>
+          </PrintChartSurface>
           <div className="text-sm space-y-1">
-            <p>المستوى الحالي: <b>{formatScore(profile.currentOverall)}</b></p>
-            <p>المستهدف: <b>{thresholds.masteryMin}</b></p>
-            <p>الفجوة المتبقية: <b>{formatScore(metrics.masteryGap)}</b></p>
+            <p>المستوى الحالي: <b className="print-metric-number">{formatScore(profile.currentOverall)}</b></p>
+            <p>المستهدف: <b className="print-metric-number">{thresholds.masteryMin}</b></p>
+            <p>الفجوة المتبقية: <b className="print-metric-number">{formatScore(metrics.masteryGap)}</b></p>
           </div>
         </div>
-      </PrintChartBox>
+      </section>
 
       <section className="print-avoid-break mb-5">
         <h2 className="mb-3 text-lg font-bold">الشواهد الصوتية (معلومات فقط)</h2>
