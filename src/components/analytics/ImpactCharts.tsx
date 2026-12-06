@@ -54,7 +54,13 @@ function ChartCard({
   )
 }
 
-export default function ImpactCharts({ analysis }: { analysis: ImpactAnalysisResult }) {
+export default function ImpactCharts({
+  analysis,
+  forPrint = false
+}: {
+  analysis: ImpactAnalysisResult
+  forPrint?: boolean
+}) {
   const skill = analysis.skillSeries
   const monthly = analysis.monthlyTrend
   const groups = analysis.groupComparisons
@@ -62,9 +68,10 @@ export default function ImpactCharts({ analysis }: { analysis: ImpactAnalysisRes
   const scatter = analysis.recordingsVsImprovement.filter((item) => item.points !== null)
   const performance = analysis.currentPerformanceDistribution.filter((item) => item.count > 0)
   const transitions = analysis.transitions
+  const animate = !forPrint
 
   return (
-    <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+    <div className={`grid grid-cols-1 gap-4 ${forPrint ? '' : 'xl:grid-cols-2'}`}>
       <ChartCard
         title="منحنى تطور دقة القراءة الصوتية"
         subtitle="كل نقطة تعرض متوسط الطالبات الحاضرات في ذلك الترتيب، وليس تحسنًا فرديًا مؤكدًا"
@@ -75,8 +82,8 @@ export default function ImpactCharts({ analysis }: { analysis: ImpactAnalysisRes
             <CartesianGrid strokeDasharray="3 3" />
             <XAxis dataKey="label" />
             <YAxis domain={[0, 100]} />
-            <Tooltip formatter={(value: number, _n, item) => [`${value} (طالبات: ${item.payload.students})`, 'دقة القراءة']} />
-            <Line type="monotone" dataKey="voice" name="القراءة الصوتية" stroke={ANALYTICS_COLORS.voice} strokeWidth={3} dot />
+            {!forPrint ? <Tooltip formatter={(value: number, _n, item) => [`${value} (طالبات: ${item.payload.students})`, 'دقة القراءة']} /> : null}
+            <Line type="monotone" dataKey="voice" name="القراءة الصوتية" stroke={ANALYTICS_COLORS.voice} strokeWidth={3} dot isAnimationActive={animate} />
           </LineChart>
         </ResponsiveContainer>
       </ChartCard>
@@ -91,8 +98,8 @@ export default function ImpactCharts({ analysis }: { analysis: ImpactAnalysisRes
             <CartesianGrid strokeDasharray="3 3" />
             <XAxis dataKey="label" />
             <YAxis domain={[0, 100]} />
-            <Tooltip formatter={(value: number, _n, item) => [`${value} (طالبات: ${item.payload.students})`, 'الفهم القرائي']} />
-            <Line type="monotone" dataKey="comprehension" name="الفهم القرائي" stroke={ANALYTICS_COLORS.comprehension} strokeWidth={3} dot />
+            {!forPrint ? <Tooltip formatter={(value: number, _n, item) => [`${value} (طالبات: ${item.payload.students})`, 'الفهم القرائي']} /> : null}
+            <Line type="monotone" dataKey="comprehension" name="الفهم القرائي" stroke={ANALYTICS_COLORS.comprehension} strokeWidth={3} dot isAnimationActive={animate} />
           </LineChart>
         </ResponsiveContainer>
       </ChartCard>
@@ -107,8 +114,8 @@ export default function ImpactCharts({ analysis }: { analysis: ImpactAnalysisRes
             <CartesianGrid strokeDasharray="3 3" />
             <XAxis dataKey="label" />
             <YAxis domain={[0, 100]} />
-            <Tooltip formatter={(value: number, _n, item) => [`${value} (طالبات: ${item.payload.students})`, 'الأداء العام']} />
-            <Line type="monotone" dataKey="overall" name="الأداء العام" stroke={ANALYTICS_COLORS.overall} strokeWidth={3} dot />
+            {!forPrint ? <Tooltip formatter={(value: number, _n, item) => [`${value} (طالبات: ${item.payload.students})`, 'الأداء العام']} /> : null}
+            <Line type="monotone" dataKey="overall" name="الأداء العام" stroke={ANALYTICS_COLORS.overall} strokeWidth={3} dot isAnimationActive={animate} />
           </LineChart>
         </ResponsiveContainer>
       </ChartCard>
@@ -120,10 +127,10 @@ export default function ImpactCharts({ analysis }: { analysis: ImpactAnalysisRes
             <XAxis dataKey="label" />
             <YAxis domain={[0, 100]} />
             <Legend />
-            <Tooltip />
-            <Line type="monotone" dataKey="voice" name="القراءة" stroke={ANALYTICS_COLORS.voice} strokeWidth={2} />
-            <Line type="monotone" dataKey="comprehension" name="الفهم" stroke={ANALYTICS_COLORS.comprehension} strokeWidth={2} />
-            <Line type="monotone" dataKey="overall" name="العام" stroke={ANALYTICS_COLORS.overall} strokeWidth={2} />
+            {!forPrint ? <Tooltip /> : null}
+            <Line type="monotone" dataKey="voice" name="القراءة" stroke={ANALYTICS_COLORS.voice} strokeWidth={2} isAnimationActive={animate} />
+            <Line type="monotone" dataKey="comprehension" name="الفهم" stroke={ANALYTICS_COLORS.comprehension} strokeWidth={2} isAnimationActive={animate} />
+            <Line type="monotone" dataKey="overall" name="العام" stroke={ANALYTICS_COLORS.overall} strokeWidth={2} isAnimationActive={animate} />
           </ComposedChart>
         </ResponsiveContainer>
       </ChartCard>
@@ -135,9 +142,9 @@ export default function ImpactCharts({ analysis }: { analysis: ImpactAnalysisRes
             <XAxis dataKey="label" hide />
             <YAxis domain={[0, 100]} />
             <Legend />
-            <Tooltip />
-            <Bar dataKey="firstOverall" name="الأول" fill={ANALYTICS_COLORS.muted} />
-            <Bar dataKey="lastOverall" name="الأخير" fill={ANALYTICS_COLORS.improvement} />
+            {!forPrint ? <Tooltip /> : null}
+            <Bar dataKey="firstOverall" name="الأول" fill={ANALYTICS_COLORS.muted} isAnimationActive={animate} />
+            <Bar dataKey="lastOverall" name="الأخير" fill={ANALYTICS_COLORS.improvement} isAnimationActive={animate} />
           </BarChart>
         </ResponsiveContainer>
       </ChartCard>
@@ -148,8 +155,8 @@ export default function ImpactCharts({ analysis }: { analysis: ImpactAnalysisRes
             <CartesianGrid strokeDasharray="3 3" />
             <XAxis dataKey="label" hide />
             <YAxis />
-            <Tooltip />
-            <Bar dataKey="avgPoints" name="متوسط نقاط التحسن" fill={ANALYTICS_COLORS.improvement} />
+            {!forPrint ? <Tooltip /> : null}
+            <Bar dataKey="avgPoints" name="متوسط نقاط التحسن" fill={ANALYTICS_COLORS.improvement} isAnimationActive={animate} />
           </BarChart>
         </ResponsiveContainer>
       </ChartCard>
@@ -160,8 +167,8 @@ export default function ImpactCharts({ analysis }: { analysis: ImpactAnalysisRes
             <CartesianGrid strokeDasharray="3 3" />
             <XAxis dataKey="label" />
             <YAxis allowDecimals={false} />
-            <Tooltip />
-            <Bar dataKey="count" name="العدد">
+            {!forPrint ? <Tooltip /> : null}
+            <Bar dataKey="count" name="العدد" isAnimationActive={animate}>
               {levels.map((item) => (
                 <Cell key={item.level} fill={improvementLevelColor(item.level)} />
               ))}
@@ -178,9 +185,9 @@ export default function ImpactCharts({ analysis }: { analysis: ImpactAnalysisRes
             <YAxis yAxisId="left" domain={[0, 100]} />
             <YAxis yAxisId="right" orientation="right" allowDecimals={false} />
             <Legend />
-            <Tooltip />
-            <Line yAxisId="left" type="monotone" dataKey="overallAvg" name="متوسط الأداء" stroke={ANALYTICS_COLORS.overall} />
-            <Bar yAxisId="right" dataKey="students" name="عدد الطالبات" fill={ANALYTICS_COLORS.muted} />
+            {!forPrint ? <Tooltip /> : null}
+            <Line yAxisId="left" type="monotone" dataKey="overallAvg" name="متوسط الأداء" stroke={ANALYTICS_COLORS.overall} isAnimationActive={animate} />
+            <Bar yAxisId="right" dataKey="students" name="عدد الطالبات" fill={ANALYTICS_COLORS.muted} isAnimationActive={animate} />
           </ComposedChart>
         </ResponsiveContainer>
       </ChartCard>
@@ -191,8 +198,8 @@ export default function ImpactCharts({ analysis }: { analysis: ImpactAnalysisRes
             <CartesianGrid strokeDasharray="3 3" />
             <XAxis type="number" dataKey="recordings" name="التسجيلات" allowDecimals={false} />
             <YAxis type="number" dataKey="points" name="التحسن" />
-            <Tooltip cursor={{ strokeDasharray: '3 3' }} />
-            <Scatter data={scatter} fill={ANALYTICS_COLORS.voice} />
+            {!forPrint ? <Tooltip cursor={{ strokeDasharray: '3 3' }} /> : null}
+            <Scatter data={scatter} fill={ANALYTICS_COLORS.voice} isAnimationActive={animate} />
           </ScatterChart>
         </ResponsiveContainer>
       </ChartCard>
@@ -203,8 +210,8 @@ export default function ImpactCharts({ analysis }: { analysis: ImpactAnalysisRes
             <CartesianGrid strokeDasharray="3 3" />
             <XAxis dataKey="range" />
             <YAxis allowDecimals={false} />
-            <Tooltip />
-            <Bar dataKey="count" name="العدد" fill={ANALYTICS_COLORS.comprehension} />
+            {!forPrint ? <Tooltip /> : null}
+            <Bar dataKey="count" name="العدد" fill={ANALYTICS_COLORS.comprehension} isAnimationActive={animate} />
           </BarChart>
         </ResponsiveContainer>
       </ChartCard>
@@ -215,8 +222,8 @@ export default function ImpactCharts({ analysis }: { analysis: ImpactAnalysisRes
             <CartesianGrid strokeDasharray="3 3" />
             <XAxis dataKey="label" hide />
             <YAxis allowDecimals={false} />
-            <Tooltip />
-            <Bar dataKey="count" name="عدد الطالبات" fill={ANALYTICS_COLORS.support} />
+            {!forPrint ? <Tooltip /> : null}
+            <Bar dataKey="count" name="عدد الطالبات" fill={ANALYTICS_COLORS.support} isAnimationActive={animate} />
           </BarChart>
         </ResponsiveContainer>
       </ChartCard>

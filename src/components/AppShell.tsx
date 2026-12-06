@@ -161,7 +161,7 @@ export default function AppShell({ role, title, subtitle, breadcrumbs, actions, 
 
   return (
     <div className={cn('min-h-screen bg-cloud', styles.experience)}>
-      <aside className="fixed inset-y-0 start-0 z-40 hidden w-64 flex-col border-e border-slate-200 bg-white px-4 py-5 lg:flex">
+      <aside className="no-print fixed inset-y-0 start-0 z-40 hidden w-64 flex-col border-e border-slate-200 bg-white px-4 py-5 lg:flex">
         <div className="flex items-center gap-3 border-b border-slate-100 px-2 pb-5">
           <Image src="/logow.png" alt="البيان" width={88} height={56} priority className="h-14 w-[88px] object-contain" />
           <div className="min-w-0">
@@ -183,7 +183,7 @@ export default function AppShell({ role, title, subtitle, breadcrumbs, actions, 
       </aside>
 
       <div className={cn('min-h-screen lg:ps-64', role === 'student' && 'pb-24 lg:pb-0')}>
-        <header className="sticky top-0 z-30 flex min-h-16 items-center justify-between border-b border-slate-200 bg-white px-4 py-2 shadow-[0_1px_0_rgba(23,37,58,0.02)] sm:px-6">
+        <header className="no-print sticky top-0 z-30 flex min-h-16 items-center justify-between border-b border-slate-200 bg-white px-4 py-2 shadow-[0_1px_0_rgba(23,37,58,0.02)] sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
             {role !== 'student' && (
               <button type="button" onClick={() => setMenuOpen(true)} className="flex h-11 w-11 items-center justify-center rounded-xl text-slate-600 hover:bg-slate-100 lg:hidden" aria-label="فتح القائمة">
@@ -205,7 +205,7 @@ export default function AppShell({ role, title, subtitle, breadcrumbs, actions, 
       </div>
 
       {role === 'student' && (
-        <nav aria-label="التنقل السريع" className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-slate-200 bg-white px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 shadow-[0_-10px_30px_rgba(23,37,58,0.08)] lg:hidden">
+        <nav aria-label="التنقل السريع" className="no-print fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-slate-200 bg-white px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 shadow-[0_-10px_30px_rgba(23,37,58,0.08)] lg:hidden">
           {navigation.student.map(item => {
             const Icon = item.icon
             const active = item.href === pathname || (item.href !== '/student' && pathname.startsWith(`${item.href}/`))

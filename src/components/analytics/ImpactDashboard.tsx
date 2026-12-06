@@ -10,6 +10,7 @@ import ImpactCharts from '@/components/analytics/ImpactCharts'
 import ImpactReportView from '@/components/analytics/ImpactReportView'
 import KpiGrid from '@/components/analytics/KpiGrid'
 import StudentPortfolio from '@/components/analytics/StudentPortfolio'
+import StudentPortfolioPrintReport from '@/components/analytics/StudentPortfolioPrintReport'
 import StudentsTrackingTable from '@/components/analytics/StudentsTrackingTable'
 import {
   analyzeImpact,
@@ -252,6 +253,7 @@ export default function ImpactDashboard({ role, accessCode, title, subtitle }: P
                   <ImpactReportView
                     analysis={analysis}
                     filters={filters}
+                    dataset={dataset}
                     scopeLabel={role === 'admin' ? 'نطاق الإدارة العامة' : 'نطاق المعلمة'}
                   />
                 </div>
@@ -261,20 +263,19 @@ export default function ImpactDashboard({ role, accessCode, title, subtitle }: P
         </div>
       </div>
 
-      <div className="hidden print:block p-6">
+      <div className="hidden print:block print-only p-4">
         {authorizedProfile ? (
-          <StudentPortfolio
+          <StudentPortfolioPrintReport
             profile={authorizedProfile}
             peers={analysis.profiles}
-            accessCode={accessCode}
-            role={role}
             thresholds={thresholds}
-            onBack={() => setFocusedStudentId(null)}
           />
         ) : (
           <ImpactReportView
             analysis={analysis}
             filters={filters}
+            dataset={dataset}
+            forPrint
             scopeLabel={role === 'admin' ? 'نطاق الإدارة العامة' : 'نطاق المعلمة'}
           />
         )}
