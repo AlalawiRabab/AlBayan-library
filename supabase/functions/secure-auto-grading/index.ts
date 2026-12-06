@@ -1098,6 +1098,62 @@ Deno.serve(async request => {
         return respond(200, { classrooms: classrooms || [], submissions: allSubmissions, stats })
       }
 
+      case 'sign_submission_audio': {
+        const accessCode = requiredString(body.accessCode, 64)
+        const role = body.role === 'admin' ? 'admin' : body.role === 'teacher' ? 'teacher' : null
+        const submissionId = requiredString(body.submissionId, 36)
+        if (!accessCode || !role || !submissionId || !UUID_PATTERN.test(submissionId)) {
+          return respond(400, { error: 'Invalid audio sign request' })
+        }
+
+        if (role === 'teacher') {
+          const { data: teacher, error: teacherError } = await supabase
+            .from('teachers')
+            .select('id')
+            .eq('access_code', accessCode)
+            .eq('is_active', true)
+            .maybeSingle()
+          if (teacherError) throw teacherError
+          if (!teacher) return respond(403, { error: 'Teacher is not authorized' })
+
+          const { data: submissions, error: submissionsError } = await supabase.rpc('teacher_get_submissions', {
+            teacher_access_code: accessCode
+          })
+          if (submissionsError) return respond(403, { error: 'Teacher is not authorized' })
+          const allowed = (submissions || []).some((item: JsonRecord) => item.submission_id === submissionId)
+          if (!allowed) return respond(404, { error: 'Submission not found' })
+        } else {
+          const { data: admin, error: adminError } = await supabase
+            .from('admins')
+            .select('id')
+            .eq('access_code', accessCode)
+            .eq('is_active', true)
+            .maybeSingle()
+          if (adminError) throw adminError
+          if (!admin) return respond(403, { error: 'Admin is not authorized' })
+        }
+
+        const { data: submission, error: submissionError } = await supabase
+          .from('student_submissions')
+          .select('id, audio_url')
+          .eq('id', submissionId)
+          .maybeSingle()
+        if (submissionError) throw submissionError
+        if (!submission) return respond(404, { error: 'Submission not found' })
+
+        const objectPath = recordingObjectPath(submission.audio_url, supabaseUrl)
+        if (!objectPath) return respond(404, { error: 'Audio not available' })
+
+        const { data: signed, error: signedError } = await supabase.storage
+          .from('student-recordings')
+          .createSignedUrl(objectPath, 600)
+        if (signedError || !signed?.signedUrl) {
+          return respond(404, { error: 'Audio not available' })
+        }
+
+        return respond(200, { signedUrl: signed.signedUrl, expiresIn: 600 })
+      }
+
       default:
         return respond(400, { error: 'Unsupported action' })
     }
