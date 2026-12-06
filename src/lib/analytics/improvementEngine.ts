@@ -532,13 +532,14 @@ export function formatScore(value: number | null | undefined): string {
 export function formatPoints(value: number | null | undefined): string {
   if (value === null || value === undefined) return '—'
   const sign = value > 0 ? '+' : ''
-  return `${sign}${value}`
+  // LTR isolate keeps minus/plus signs readable inside RTL layouts.
+  return `\u200E${sign}${value}`
 }
 
 export function formatPercent(value: number | null | undefined): string {
   if (value === null || value === undefined) return 'غير قابل للاحتساب'
   const sign = value > 0 ? '+' : ''
-  return `${sign}${value}%`
+  return `\u200E${sign}${value}%`
 }
 
 export function createEmptyFilters(): AnalyticsFilters {

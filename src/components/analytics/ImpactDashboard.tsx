@@ -18,6 +18,7 @@ import {
   DEFAULT_IMPROVEMENT_THRESHOLDS
 } from '@/lib/analytics/improvementEngine'
 import { normalizeImpactDataset } from '@/lib/analytics/normalizeDataset'
+import { prepareAndPrint } from '@/lib/analytics/printExport'
 import type { AnalyticsFilters, ImpactDataset, ImprovementThresholds } from '@/lib/analytics/types'
 import { analyticsService } from '@/lib/supabase'
 import { ArrowRight, BarChart3, FileText, Printer, RefreshCw, Users } from 'lucide-react'
@@ -79,7 +80,7 @@ export default function ImpactDashboard({ role, accessCode, title, subtitle }: P
   }, [dataset, filters, thresholds])
 
   const openReportPrint = () => {
-    window.print()
+    prepareAndPrint()
   }
 
   if (isLoading) {
@@ -263,7 +264,7 @@ export default function ImpactDashboard({ role, accessCode, title, subtitle }: P
         </div>
       </div>
 
-      <div className="hidden print:block print-only p-4">
+      <div id="analytics-print-root" className="print-only-root print-only p-4" aria-hidden="true">
         {authorizedProfile ? (
           <StudentPortfolioPrintReport
             profile={authorizedProfile}

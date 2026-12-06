@@ -96,21 +96,29 @@ export default function ImpactReportView({ analysis, filters, scopeLabel, datase
       </section>
 
       <section className="print-avoid-break grid grid-cols-1 gap-3 text-sm md:grid-cols-3">
-        <div className="rounded-xl border p-3"><p className="text-slate-500">القراءة الصوتية</p><p className="font-bold">{formatScore(avg.firstVoice)} → {formatScore(avg.lastVoice)}</p></div>
-        <div className="rounded-xl border p-3"><p className="text-slate-500">الفهم القرائي</p><p className="font-bold">{formatScore(avg.firstComprehension)} → {formatScore(avg.lastComprehension)}</p></div>
-        <div className="rounded-xl border p-3"><p className="text-slate-500">الأداء العام</p><p className="font-bold">{formatScore(avg.firstOverall)} → {formatScore(avg.lastOverall)}</p></div>
-        <div className="rounded-xl border p-3"><p className="text-slate-500">متوسط مقدار التحسن</p><p className="font-bold">{formatPoints(avg.avgPoints)}</p></div>
-        <div className="rounded-xl border p-3"><p className="text-slate-500">متوسط التحسن النسبي</p><p className="font-bold">{formatPercent(avg.avgRelative)}</p></div>
-        <div className="rounded-xl border p-3"><p className="text-slate-500">عدد المؤهلات للمقارنة</p><p className="font-bold">{avg.eligibleCount}</p></div>
+        <div className="rounded-xl border p-3"><p className="text-slate-500">القراءة الصوتية</p><p className="font-bold print-metric-number">{formatScore(avg.firstVoice)} → {formatScore(avg.lastVoice)}</p></div>
+        <div className="rounded-xl border p-3"><p className="text-slate-500">الفهم القرائي</p><p className="font-bold print-metric-number">{formatScore(avg.firstComprehension)} → {formatScore(avg.lastComprehension)}</p></div>
+        <div className="rounded-xl border p-3"><p className="text-slate-500">الأداء العام</p><p className="font-bold print-metric-number">{formatScore(avg.firstOverall)} → {formatScore(avg.lastOverall)}</p></div>
+        <div className="rounded-xl border p-3"><p className="text-slate-500">متوسط مقدار التحسن</p><p className="font-bold print-metric-number">{formatPoints(avg.avgPoints)}</p></div>
+        <div className="rounded-xl border p-3"><p className="text-slate-500">متوسط التحسن النسبي</p><p className="font-bold print-metric-number">{formatPercent(avg.avgRelative)}</p></div>
+        <div className="rounded-xl border p-3"><p className="text-slate-500">عدد المؤهلات للمقارنة</p><p className="font-bold print-metric-number">{avg.eligibleCount}</p></div>
       </section>
 
       <section className="print-avoid-break">
         <h2 className="mb-3 text-xl font-bold">مستويات التحسن</h2>
         <ul className="space-y-1 text-sm">
           {analysis.levelDistribution.map((item) => (
-            <li key={item.level}>{improvementLevelLabel(item.level)}: {item.count}</li>
+            <li key={item.level}>{improvementLevelLabel(item.level)}: <span className="print-metric-number">{item.count}</span></li>
           ))}
         </ul>
+        {forPrint ? (
+          <p className="mt-3 text-xs text-slate-500">
+            مجموع تصنيفات التحسن = {analysis.filteredProfiles.length} طالبة ضمن نطاق الفلتر الحالي
+            (مسجلات: {analysis.kpis.registeredStudents}، غير مسجلات ضمن النطاق: {Math.max(0, analysis.filteredProfiles.length - analysis.kpis.registeredStudents)}).
+            مؤشر «الطالبات المسجلات» يعد المسجلات فقط، بينما توزيع المستويات يشمل كل الطالبات داخل الفلتر بمعرّف فريد لكل طالبة.
+            نسبة الإتقان = المتقنات ÷ جميع الطالبات ضمن نطاق الفلتر. متوسطات الأول/الأخير ومقدار التحسن تُحسب على المؤهلات للمقارنة فقط ({avg.eligibleCount}).
+          </p>
+        ) : null}
       </section>
 
       <section className="print-charts">

@@ -255,6 +255,29 @@ tbody tr:hover {
   }
 }
 
+/*
+ * Print-only root must NOT use display:none on screen.
+ * Recharts ResponsiveContainer / SVG layout measures the parent on mount;
+ * zero-size parents produce empty charts in the printed PDF.
+ */
+.print-only-root {
+  position: fixed;
+  inset-inline-start: -10000px;
+  top: 0;
+  width: 794px;
+  max-width: 794px;
+  visibility: hidden;
+  pointer-events: none;
+  z-index: -1;
+  overflow: visible;
+}
+
+.print-metric-number {
+  direction: ltr;
+  unicode-bidi: isolate;
+  display: inline-block;
+}
+
 @media print {
   @page {
     size: A4;
@@ -289,10 +312,21 @@ tbody tr:hover {
     display: none !important;
   }
 
+  .print-only-root {
+    position: static !important;
+    inset-inline-start: auto !important;
+    top: auto !important;
+    width: 100% !important;
+    max-width: none !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+    z-index: auto !important;
+    overflow: visible !important;
+  }
+
   .print-report,
   .print-charts,
-  .print-only,
-  .hidden.print\:block {
+  .print-only {
     display: block !important;
     visibility: visible !important;
   }
@@ -339,9 +373,24 @@ tbody tr:hover {
 
   .print-chart-box,
   .recharts-responsive-container,
-  .recharts-wrapper {
-    min-height: 240px !important;
+  .recharts-wrapper,
+  .recharts-surface {
+    min-height: 220px !important;
     overflow: visible !important;
+  }
+
+  .print-charts .rounded-2xl,
+  .print-charts .rounded-xl,
+  .print-avoid-break {
+    margin-bottom: 10px !important;
+  }
+
+  .print-only-root .recharts-surface path,
+  .print-only-root .recharts-surface rect,
+  .print-only-root .recharts-surface circle,
+  .print-only-root .recharts-surface line {
+    print-color-adjust: exact !important;
+    -webkit-print-color-adjust: exact !important;
   }
 
   .print-table {

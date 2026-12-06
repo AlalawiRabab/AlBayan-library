@@ -13,6 +13,7 @@ import {
   improvementLevelLabel
 } from '@/lib/analytics/improvementEngine'
 import { buildStudentPortfolioMetrics } from '@/lib/analytics/portfolio'
+import { prepareAndPrint } from '@/lib/analytics/printExport'
 import type { ImprovementThresholds, StudentImpactProfile } from '@/lib/analytics/types'
 import { DEFAULT_IMPROVEMENT_THRESHOLDS } from '@/lib/analytics/types'
 import {
@@ -192,7 +193,7 @@ export default function StudentPortfolio({
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="ghost" onClick={onBack} icon={<ArrowRight className="w-4 h-4" />}>العودة إلى تحليلات الفصل</Button>
-          <Button variant="ghost" onClick={() => window.print()} icon={<Printer className="w-4 h-4" />}>تصدير تقرير الإنجاز القرائي للطالبة</Button>
+          <Button variant="ghost" onClick={() => prepareAndPrint()} icon={<Printer className="w-4 h-4" />}>تصدير تقرير الإنجاز القرائي للطالبة</Button>
         </div>
       </div>
 
