@@ -6,6 +6,7 @@ import {
   createEmptyFilters,
   sortSubmissionsChronologically
 } from '../src/lib/analytics/improvementEngine'
+import { buildStudentPortfolioMetrics } from '../src/lib/analytics/portfolio'
 import type { ImpactDataset } from '../src/lib/analytics/types'
 
 const dataset: ImpactDataset = {
@@ -195,5 +196,17 @@ assert.equal(
   result.kpis.averages.eligibleCount,
   result.filteredProfiles.filter((p) => p.level !== 'insufficient').length
 )
+
+const portfolio = buildStudentPortfolioMetrics(sara, result.profiles)
+assert.equal(portfolio.storiesRead, 1)
+assert.equal(portfolio.highestOverall, 75)
+assert.equal(portfolio.masteryGap, 10)
+assert.ok(portfolio.recommendations.length >= 1)
+assert.equal(portfolio.timeline.length, 2)
+assert.equal(portfolio.timeline[1].deltaOverall, 20)
+
+const single = buildStudentPortfolioMetrics(nora, result.profiles)
+assert.equal(single.timeline.length, 1)
+assert.equal(single.timeline[0].deltaOverall, null)
 
 console.log('selftest-impact-engine: PASS')

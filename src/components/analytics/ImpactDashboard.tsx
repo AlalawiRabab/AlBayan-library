@@ -9,7 +9,7 @@ import AnalyticsFiltersBar from '@/components/analytics/AnalyticsFiltersBar'
 import ImpactCharts from '@/components/analytics/ImpactCharts'
 import ImpactReportView from '@/components/analytics/ImpactReportView'
 import KpiGrid from '@/components/analytics/KpiGrid'
-import StudentImpactCard from '@/components/analytics/StudentImpactCard'
+import StudentPortfolio from '@/components/analytics/StudentPortfolio'
 import StudentsTrackingTable from '@/components/analytics/StudentsTrackingTable'
 import {
   analyzeImpact,
@@ -40,6 +40,7 @@ export default function ImpactDashboard({ role, accessCode, title, subtitle }: P
   const [error, setError] = useState<string | null>(null)
   const [tab, setTab] = useState<TabKey>('overview')
   const [focusedStudentId, setFocusedStudentId] = useState<string | null>(null)
+  const [tableSearch, setTableSearch] = useState('')
 
   const load = async () => {
     try {
@@ -62,6 +63,11 @@ export default function ImpactDashboard({ role, accessCode, title, subtitle }: P
   }
 
   useEffect(() => {
+    // Clear in-memory analytics cache when auth scope changes.
+    setDataset(null)
+    setFocusedStudentId(null)
+    setTableSearch('')
+    setFilters(createEmptyFilters())
     void load()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [accessCode, role])
@@ -109,9 +115,20 @@ export default function ImpactDashboard({ role, accessCode, title, subtitle }: P
     { id: 'reports', label: 'التقارير', icon: <Printer className="w-4 h-4" /> }
   ]
 
-  const focusedProfiles = focusedStudentId
-    ? analysis.filteredProfiles.filter((profile) => profile.student.id === focusedStudentId)
-    : analysis.filteredProfiles.filter((profile) => profile.gradedCount > 0).slice(0, 12)
+  // Authorize individual portfolio only from the already-scoped dataset (no URL IDOR).
+  const authorizedProfile = focusedStudentId
+    ? analysis.profiles.find((profile) => profile.student.id === focusedStudentId) || null
+    : null
+
+  const openStudentPortfolio = (studentId: string) => {
+    const allowed = analysis.profiles.some((profile) => profile.student.id === studentId)
+    if (!allowed) {
+      toast.error('غير مصرح بعرض ملف هذه الطالبة')
+      return
+    }
+    setFocusedStudentId(studentId)
+    setTab('students')
+  }
 
   return (
     <AnimatedBackground>
@@ -132,124 +149,135 @@ export default function ImpactDashboard({ role, accessCode, title, subtitle }: P
             </div>
           </div>
 
-          <AnalyticsFiltersBar
-            dataset={dataset}
-            filters={filters}
-            onChange={setFilters}
-            showTeacherFilter={role === 'admin'}
-          />
-
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 grid grid-cols-1 md:grid-cols-3 gap-3">
-            <label className="text-sm font-semibold text-slate-600">
-              حد التحسن المرتفع (≥)
-              <input type="number" className="mt-1 w-full rounded-xl border px-3 py-2" value={thresholds.highMin} onChange={(e) => setThresholds((prev) => ({ ...prev, highMin: Number(e.target.value) || 0 }))} />
-            </label>
-            <label className="text-sm font-semibold text-slate-600">
-              حد الإتقان (≥)
-              <input type="number" className="mt-1 w-full rounded-xl border px-3 py-2" value={thresholds.masteryMin} onChange={(e) => setThresholds((prev) => ({ ...prev, masteryMin: Number(e.target.value) || 0 }))} />
-            </label>
-            <label className="text-sm font-semibold text-slate-600">
-              حد الحاجة للدعم (≤)
-              <input type="number" className="mt-1 w-full rounded-xl border px-3 py-2" value={thresholds.supportMax} onChange={(e) => setThresholds((prev) => ({ ...prev, supportMax: Number(e.target.value) || 0 }))} />
-            </label>
-          </div>
-
-          <div className="flex flex-wrap gap-2">
-            {tabs.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setTab(item.id)}
-                className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold border ${tab === item.id ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-200'}`}
-              >
-                {item.icon}
-                {item.label}
-              </button>
-            ))}
-          </div>
-
-          {tab === 'overview' ? (
-            <div className="space-y-4">
-              <KpiGrid kpis={analysis.kpis} />
-              {analysis.kpis.participatingStudents === 0 ? (
-                <p className="text-center text-slate-500 py-8">لا توجد بيانات كافية</p>
-              ) : (
-                <ImpactCharts analysis={analysis} />
-              )}
-            </div>
-          ) : null}
-
-          {tab === 'impact' ? (
-            <div className="space-y-4">
-              <KpiGrid kpis={analysis.kpis} />
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                {analysis.groupComparisons.length === 0 ? (
-                  <p className="text-slate-500">لا توجد بيانات كافية للمقارنة الجماعية.</p>
-                ) : analysis.groupComparisons.map((group) => (
-                  <div key={group.key} className="rounded-2xl border bg-white p-4">
-                    <h3 className="font-bold text-ink mb-2">{group.label}</h3>
-                    <p className="text-sm text-slate-600">المؤهلات: {group.eligibleCount} / المشاركات: {group.studentCount}</p>
-                    <p className="text-sm">الأداء: {group.firstOverall ?? '—'} → {group.lastOverall ?? '—'}</p>
-                    <p className="text-sm">متوسط التحسن: {group.avgPoints ?? '—'} نقطة</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          ) : null}
-
-          {tab === 'skills' ? (
-            <div className="space-y-4">
-              <ImpactCharts analysis={analysis} />
-            </div>
-          ) : null}
-
-          {tab === 'students' ? (
-            <div className="space-y-6">
-              <StudentsTrackingTable
-                profiles={analysis.filteredProfiles}
-                onOpenDetails={(studentId) => {
-                  setFocusedStudentId(studentId)
-                  setTab('students')
-                }}
-              />
-              <div className="grid grid-cols-1 gap-4">
-                {focusedProfiles.length === 0 ? (
-                  <p className="text-center text-slate-500 py-8">لا توجد بيانات كافية</p>
-                ) : focusedProfiles.map((profile) => (
-                  <StudentImpactCard
-                    key={profile.student.id}
-                    profile={profile}
-                    accessCode={accessCode}
-                    role={role}
-                  />
-                ))}
-              </div>
-            </div>
-          ) : null}
-
-          {tab === 'reports' ? (
-            <div className="space-y-4">
-              <div className="flex justify-end">
-                <Button onClick={openReportPrint} icon={<Printer className="w-4 h-4" />}>
-                  تصدير تقرير PDF عبر الطباعة
-                </Button>
-              </div>
-              <ImpactReportView
-                analysis={analysis}
+          {authorizedProfile ? (
+            <StudentPortfolio
+              profile={authorizedProfile}
+              peers={analysis.profiles}
+              accessCode={accessCode}
+              role={role}
+              thresholds={thresholds}
+              onBack={() => setFocusedStudentId(null)}
+            />
+          ) : (
+            <>
+              <AnalyticsFiltersBar
+                dataset={dataset}
                 filters={filters}
-                scopeLabel={role === 'admin' ? 'نطاق الإدارة العامة' : 'نطاق المعلمة'}
+                onChange={setFilters}
+                showTeacherFilter={role === 'admin'}
               />
-            </div>
-          ) : null}
+
+              <div className="rounded-2xl border border-slate-200 bg-white p-4 grid grid-cols-1 md:grid-cols-3 gap-3">
+                <label className="text-sm font-semibold text-slate-600">
+                  حد التحسن المرتفع (≥)
+                  <input type="number" className="mt-1 w-full rounded-xl border px-3 py-2" value={thresholds.highMin} onChange={(e) => setThresholds((prev) => ({ ...prev, highMin: Number(e.target.value) || 0 }))} />
+                </label>
+                <label className="text-sm font-semibold text-slate-600">
+                  حد الإتقان (≥)
+                  <input type="number" className="mt-1 w-full rounded-xl border px-3 py-2" value={thresholds.masteryMin} onChange={(e) => setThresholds((prev) => ({ ...prev, masteryMin: Number(e.target.value) || 0 }))} />
+                </label>
+                <label className="text-sm font-semibold text-slate-600">
+                  حد الحاجة للدعم (≤)
+                  <input type="number" className="mt-1 w-full rounded-xl border px-3 py-2" value={thresholds.supportMax} onChange={(e) => setThresholds((prev) => ({ ...prev, supportMax: Number(e.target.value) || 0 }))} />
+                </label>
+              </div>
+
+              <div className="flex flex-wrap gap-2">
+                {tabs.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setTab(item.id)}
+                    className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold border ${tab === item.id ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-200'}`}
+                  >
+                    {item.icon}
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+
+              {tab === 'overview' ? (
+                <div className="space-y-4">
+                  <KpiGrid kpis={analysis.kpis} />
+                  {analysis.kpis.participatingStudents === 0 ? (
+                    <p className="text-center text-slate-500 py-8">لا توجد بيانات كافية</p>
+                  ) : (
+                    <ImpactCharts analysis={analysis} />
+                  )}
+                </div>
+              ) : null}
+
+              {tab === 'impact' ? (
+                <div className="space-y-4">
+                  <KpiGrid kpis={analysis.kpis} />
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    {analysis.groupComparisons.length === 0 ? (
+                      <p className="text-slate-500">لا توجد بيانات كافية للمقارنة الجماعية.</p>
+                    ) : analysis.groupComparisons.map((group) => (
+                      <div key={group.key} className="rounded-2xl border bg-white p-4">
+                        <h3 className="font-bold text-ink mb-2">{group.label}</h3>
+                        <p className="text-sm text-slate-600">المؤهلات: {group.eligibleCount} / المشاركات: {group.studentCount}</p>
+                        <p className="text-sm">الأداء: {group.firstOverall ?? '—'} → {group.lastOverall ?? '—'}</p>
+                        <p className="text-sm">متوسط التحسن: {group.avgPoints ?? '—'} نقطة</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+
+              {tab === 'skills' ? (
+                <div className="space-y-4">
+                  <ImpactCharts analysis={analysis} />
+                </div>
+              ) : null}
+
+              {tab === 'students' ? (
+                <div className="space-y-6">
+                  <StudentsTrackingTable
+                    profiles={analysis.filteredProfiles}
+                    nameSearch={tableSearch}
+                    onNameSearchChange={setTableSearch}
+                    onOpenDetails={openStudentPortfolio}
+                  />
+                </div>
+              ) : null}
+
+              {tab === 'reports' ? (
+                <div className="space-y-4">
+                  <div className="flex justify-end">
+                    <Button onClick={openReportPrint} icon={<Printer className="w-4 h-4" />}>
+                      تصدير تقرير PDF عبر الطباعة
+                    </Button>
+                  </div>
+                  <ImpactReportView
+                    analysis={analysis}
+                    filters={filters}
+                    scopeLabel={role === 'admin' ? 'نطاق الإدارة العامة' : 'نطاق المعلمة'}
+                  />
+                </div>
+              ) : null}
+            </>
+          )}
         </div>
       </div>
 
       <div className="hidden print:block p-6">
-        <ImpactReportView
-          analysis={analysis}
-          filters={filters}
-          scopeLabel={role === 'admin' ? 'نطاق الإدارة العامة' : 'نطاق المعلمة'}
-        />
+        {authorizedProfile ? (
+          <StudentPortfolio
+            profile={authorizedProfile}
+            peers={analysis.profiles}
+            accessCode={accessCode}
+            role={role}
+            thresholds={thresholds}
+            onBack={() => setFocusedStudentId(null)}
+          />
+        ) : (
+          <ImpactReportView
+            analysis={analysis}
+            filters={filters}
+            scopeLabel={role === 'admin' ? 'نطاق الإدارة العامة' : 'نطاق المعلمة'}
+          />
+        )}
       </div>
     </AnimatedBackground>
   )

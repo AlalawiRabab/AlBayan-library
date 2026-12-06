@@ -18,9 +18,10 @@ type Props = {
   profile: StudentImpactProfile
   accessCode: string
   role: 'teacher' | 'admin'
+  onOpenPortfolio?: () => void
 }
 
-export default function StudentImpactCard({ profile, accessCode, role }: Props) {
+export default function StudentImpactCard({ profile, accessCode, role, onOpenPortfolio }: Props) {
   const chartData = profile.attempts.map((attempt, index) => ({
     label: `${index + 1}`,
     voice: attempt.voice,
@@ -32,7 +33,13 @@ export default function StudentImpactCard({ profile, accessCode, role }: Props) 
     <Card className="bg-white">
       <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
         <div>
-          <h3 className="text-xl font-black text-ink">{profile.student.name}</h3>
+          <h3 className="text-xl font-black text-ink">
+            {onOpenPortfolio ? (
+              <button type="button" className="hover:underline text-primary-700" onClick={onOpenPortfolio}>
+                {profile.student.name}
+              </button>
+            ) : profile.student.name}
+          </h3>
           <p className="text-sm text-slate-500">
             الصف {profile.student.grade_level ?? '—'} — {profile.student.classroom_name || 'بدون فصل'}
             {profile.student.teacher_name ? ` — ${profile.student.teacher_name}` : ''}
