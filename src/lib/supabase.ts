@@ -518,6 +518,22 @@ export const analyticsService = {
       throw error
     }
   },
+
+  async getTeacherImpactDataset(teacherAccessCode: string) {
+    const { data, error } = await supabase.rpc('teacher_get_impact_dataset', {
+      teacher_access_code: teacherAccessCode
+    })
+    if (error) throw error
+    return data
+  },
+
+  async getAdminImpactDataset(adminAccessCode: string) {
+    const { data, error } = await supabase.rpc('admin_get_impact_dataset', {
+      admin_access_code: adminAccessCode
+    })
+    if (error) throw error
+    return data
+  },
 }
 
 export const adminService = {
